@@ -49,7 +49,56 @@ npm run build
 
 # Preview production build
 npm run preview
+
+# Deploy to GitHub Pages
+npm run deploy
 ```
+
+## 🌐 Live Demo
+
+🎮 **[Play the game live on GitHub Pages](https://achalrastogi.github.io/retro-snake-ai/)**
+
+## 📦 Deployment
+
+### GitHub Pages Deployment
+
+This project is configured for automatic deployment to GitHub Pages using GitHub Actions.
+
+#### Automatic Deployment (Recommended)
+
+1. **Push to main branch** - The game will automatically build and deploy
+2. **GitHub Actions** will handle the build process
+3. **Live site** will be available at `https://achalrastogi.github.io/retro-snake-ai/`
+
+#### Manual Deployment
+
+```bash
+# Install gh-pages if not already installed
+npm install
+
+# Build and deploy manually
+npm run deploy
+```
+
+#### Setup Instructions
+
+1. **Fork or clone** this repository to your GitHub account
+2. **Update package.json** - Change the homepage URL to match your GitHub username:
+   ```json
+   "homepage": "https://achalrastogi.github.io/retro-snake-ai"
+   ```
+3. **Enable GitHub Pages** in repository settings:
+   - Go to Settings → Pages
+   - Source: Deploy from a branch
+   - Branch: gh-pages
+4. **Push changes** to main branch to trigger automatic deployment
+
+The deployment process will:
+- Install dependencies
+- Run TypeScript compilation
+- Build optimized production bundle
+- Deploy to GitHub Pages
+- Make the game available at your GitHub Pages URL
 
 ## 🎯 How to Play
 
