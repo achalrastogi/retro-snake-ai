@@ -100,6 +100,18 @@ export class ConfigUI {
           <input type="checkbox" id="enableRetroEffects" ${config.enableRetroEffects ? 'checked' : ''}>
           <label for="enableRetroEffects">Enable Retro Effects</label>
         </div>
+        <div class="checkbox-container">
+          <input type="checkbox" id="enableSound" ${config.enableSound ? 'checked' : ''}>
+          <label for="enableSound">Enable Sound Effects</label>
+        </div>
+      </div>
+
+      <div class="config-section">
+        <h4>Sound Volume</h4>
+        <input type="range" id="soundVolume" min="0" max="1" step="0.1" value="${config.soundVolume}">
+        <div class="range-value">
+          <span id="soundVolumeValue">${Math.round(config.soundVolume * 100)}%</span>
+        </div>
       </div>
 
       <div class="import-export-section">
@@ -127,6 +139,15 @@ export class ConfigUI {
     scoreMultiplier?.addEventListener('input', () => {
       if (scoreMultiplierValue) {
         scoreMultiplierValue.textContent = `${scoreMultiplier.value}x`;
+      }
+    });
+
+    // Sound volume slider
+    const soundVolume = this.configContent.querySelector('#soundVolume') as HTMLInputElement;
+    const soundVolumeValue = this.configContent.querySelector('#soundVolumeValue');
+    soundVolume?.addEventListener('input', () => {
+      if (soundVolumeValue) {
+        soundVolumeValue.textContent = `${Math.round(parseFloat(soundVolume.value) * 100)}%`;
       }
     });
 
@@ -167,6 +188,11 @@ export class ConfigUI {
       clearTimeout(rangeTimeout);
       rangeTimeout = window.setTimeout(() => this.applyConfiguration(), 300);
     });
+    
+    soundVolume?.addEventListener('input', () => {
+      clearTimeout(rangeTimeout);
+      rangeTimeout = window.setTimeout(() => this.applyConfiguration(), 300);
+    });
   }
 
   private applyConfiguration(): void {
@@ -180,6 +206,8 @@ export class ConfigUI {
       const scoreMultiplierInput = this.configContent.querySelector('#scoreMultiplier') as HTMLInputElement;
       const enableAIInput = this.configContent.querySelector('#enableAI') as HTMLInputElement;
       const enableRetroEffectsInput = this.configContent.querySelector('#enableRetroEffects') as HTMLInputElement;
+      const enableSoundInput = this.configContent.querySelector('#enableSound') as HTMLInputElement;
+      const soundVolumeInput = this.configContent.querySelector('#soundVolume') as HTMLInputElement;
 
       // Parse board size
       const [boardWidth, boardHeight] = boardSizeSelect.value.split('x').map(Number);
@@ -198,7 +226,9 @@ export class ConfigUI {
         theme: themeSelect.value as 'classic' | 'neon' | 'matrix',
         scoreMultiplier: parseFloat(scoreMultiplierInput.value),
         enableAI: enableAIInput.checked,
-        enableRetroEffects: enableRetroEffectsInput.checked
+        enableRetroEffects: enableRetroEffectsInput.checked,
+        enableSound: enableSoundInput.checked,
+        soundVolume: parseFloat(soundVolumeInput.value)
       };
 
       this.configManager.updateConfig(newConfig);

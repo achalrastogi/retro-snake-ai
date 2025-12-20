@@ -39,6 +39,9 @@ export interface GameConfig {
   enableAI: boolean;
   enableRetroEffects: boolean;
   theme: 'classic' | 'neon' | 'matrix';
+  // Sound options
+  enableSound: boolean;
+  soundVolume: number;
 }
 
 export interface ConfigurationOptions {

@@ -3,6 +3,8 @@ import { Direction, GameState, GameConfig, Position, Snake } from '../types/inde
 export class SnakeGame {
   private config: GameConfig;
   private gameState: GameState;
+  private onFoodEatenCallback: (() => void) | null = null;
+  private onGameOverCallback: (() => void) | null = null;
 
   constructor(config: GameConfig) {
     if (!config) {
@@ -174,6 +176,9 @@ export class SnakeGame {
       if (!this.gameState.snake || !this.gameState.snake.segments || this.gameState.snake.segments.length === 0) {
         console.error('Invalid snake state during collision check');
         this.gameState.isGameOver = true;
+        if (this.onGameOverCallback) {
+          this.onGameOverCallback();
+        }
         return;
       }
 
@@ -182,6 +187,9 @@ export class SnakeGame {
       if (!head || typeof head.x !== 'number' || typeof head.y !== 'number') {
         console.error('Invalid snake head during collision check');
         this.gameState.isGameOver = true;
+        if (this.onGameOverCallback) {
+          this.onGameOverCallback();
+        }
         return;
       }
 
@@ -191,6 +199,9 @@ export class SnakeGame {
       // Wall collision
       if (head.x < 0 || head.x >= maxX || head.y < 0 || head.y >= maxY) {
         this.gameState.isGameOver = true;
+        if (this.onGameOverCallback) {
+          this.onGameOverCallback();
+        }
         return;
       }
 
@@ -199,12 +210,18 @@ export class SnakeGame {
         const segment = this.gameState.snake.segments[i];
         if (segment && head.x === segment.x && head.y === segment.y) {
           this.gameState.isGameOver = true;
+          if (this.onGameOverCallback) {
+            this.onGameOverCallback();
+          }
           return;
         }
       }
     } catch (error) {
       console.error('Error checking collisions:', error);
       this.gameState.isGameOver = true;
+      if (this.onGameOverCallback) {
+        this.onGameOverCallback();
+      }
     }
   }
 
@@ -227,6 +244,11 @@ export class SnakeGame {
         // Use score multiplier from config
         const scoreIncrease = Math.round(10 * this.config.scoreMultiplier);
         this.gameState.score += scoreIncrease;
+        
+        // Trigger food eaten sound
+        if (this.onFoodEatenCallback) {
+          this.onFoodEatenCallback();
+        }
         
         try {
           this.gameState.food = this.generateFood(this.gameState.snake);
@@ -365,5 +387,14 @@ export class SnakeGame {
       console.error('Error checking waiting for start state:', error);
       return true; // Safe default
     }
+  }
+
+  // Sound callback setters
+  public onFoodEaten(callback: () => void): void {
+    this.onFoodEatenCallback = callback;
+  }
+
+  public onGameOver(callback: () => void): void {
+    this.onGameOverCallback = callback;
   }
 }

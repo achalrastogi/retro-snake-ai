@@ -6,6 +6,7 @@ import { RetroUI } from './retro-ui/RetroUI.js';
 import { AIAssistant } from './ai-assistant/AIAssistant.js';
 import { ConfigManager } from './config/ConfigManager.js';
 import { ConfigUI } from './config/ConfigUI.js';
+import { SoundManager } from './audio/SoundManager.js';
 import { GameConfig } from './types/index.js';
 
 class GameController {
@@ -18,6 +19,7 @@ class GameController {
   private configManager!: ConfigManager;
   // @ts-ignore - ConfigUI is used for side effects in constructor
   private configUI!: ConfigUI;
+  private soundManager!: SoundManager;
   private config: GameConfig;
   private lastDifficultyCheck: number = 0;
   private errorElement: HTMLElement | null = null;
@@ -35,7 +37,9 @@ class GameController {
       scoreMultiplier: 1,
       enableAI: true,
       enableRetroEffects: true,
-      theme: 'classic'
+      theme: 'classic',
+      enableSound: true,
+      soundVolume: 0.5
     };
 
     try {
@@ -73,6 +77,16 @@ class GameController {
       if (newConfig.boardWidth !== this.config.boardWidth || 
           newConfig.boardHeight !== this.config.boardHeight) {
         this.updateCanvasSize(newConfig.boardWidth, newConfig.boardHeight);
+      }
+      
+      // Update sound settings if changed
+      if (this.soundManager) {
+        if (newConfig.enableSound !== this.config.enableSound) {
+          this.soundManager.setEnabled(newConfig.enableSound);
+        }
+        if (newConfig.soundVolume !== this.config.soundVolume) {
+          this.soundManager.setVolume(newConfig.soundVolume);
+        }
       }
       
       // Update current config
@@ -317,6 +331,16 @@ class GameController {
         this.aiAssistant = this.createFallbackAIAssistant();
       }
 
+      try {
+        this.soundManager = new SoundManager();
+        this.soundManager.setEnabled(this.config.enableSound);
+        this.soundManager.setVolume(this.config.soundVolume);
+      } catch (error) {
+        console.warn('Sound Manager initialization failed, disabling sound:', error);
+        // Create a fallback sound manager that won't crash the game
+        this.soundManager = this.createFallbackSoundManager();
+      }
+
       // Set up component communication with error handling
       this.setupComponentCommunication();
 
@@ -327,11 +351,30 @@ class GameController {
 
   private setupComponentCommunication(): void {
     try {
+      // Set up sound callbacks for SnakeGame
+      if (this.snakeGame && this.soundManager) {
+        this.snakeGame.onFoodEaten(() => {
+          if (this.soundManager) {
+            this.soundManager.playFoodEaten();
+          }
+        });
+
+        this.snakeGame.onGameOver(() => {
+          if (this.soundManager) {
+            this.soundManager.playGameOver();
+          }
+        });
+      }
+
       // Set up input handler callback with error handling
       this.inputHandler.onDirectionChange((direction) => {
         try {
           if (this.snakeGame && !this.snakeGame.isGameOver() && !this.snakeGame.isWaitingForStart()) {
             this.snakeGame.changeDirection(direction);
+            // Play direction change sound
+            if (this.soundManager) {
+              this.soundManager.playDirectionChange();
+            }
           }
         } catch (error) {
           console.error('Error processing direction change:', error);
@@ -342,6 +385,11 @@ class GameController {
       this.inputHandler.onStartGame(() => {
         try {
           if (this.snakeGame && this.snakeGame.isWaitingForStart()) {
+            // Initialize audio context on first user interaction
+            if (this.soundManager) {
+              this.soundManager.initializeOnUserInteraction();
+              this.soundManager.playGameStart();
+            }
             this.snakeGame.startGame();
           }
         } catch (error) {
@@ -354,6 +402,10 @@ class GameController {
         try {
           // Only allow restart when game is actually over
           if (this.snakeGame && this.snakeGame.isGameOver()) {
+            // Play button click sound for restart
+            if (this.soundManager) {
+              this.soundManager.playButtonClick();
+            }
             this.restartAndPlay();
           }
         } catch (error) {
@@ -423,6 +475,25 @@ class GameController {
         gameSessionLength: 0,
         skillLevel: 'beginner' as const
       })
+    };
+  }
+
+  private createFallbackSoundManager(): any {
+    return {
+      playFoodEaten: async () => {},
+      playGameStart: async () => {},
+      playGameOver: async () => {},
+      playMove: async () => {},
+      playDirectionChange: async () => {},
+      playLevelUp: async () => {},
+      playButtonClick: async () => {},
+      playError: async () => {},
+      setEnabled: () => {},
+      isAudioEnabled: () => false,
+      setVolume: () => {},
+      getVolume: () => 0,
+      initializeOnUserInteraction: async () => {},
+      destroy: () => {}
     };
   }
 
