@@ -349,10 +349,13 @@ class GameController {
         }
       });
 
-      // Set up restart game callback
+      // Set up restart game callback - only works when game is over
       this.inputHandler.onRestartGame(() => {
         try {
-          this.restart();
+          // Only allow restart when game is actually over
+          if (this.snakeGame && this.snakeGame.isGameOver()) {
+            this.restartAndPlay();
+          }
         } catch (error) {
           console.error('Error restarting game:', error);
         }
@@ -738,6 +741,41 @@ class GameController {
       this.startGame();
     } catch (error) {
       console.error('Failed to restart game:', error);
+      this.handleGameError(error);
+    }
+  }
+
+  public restartAndPlay(): void {
+    try {
+      // Validate that all required components are initialized
+      if (!this.snakeGame || !this.gameLoop || !this.inputHandler || !this.renderer) {
+        console.error('Cannot restart: components not properly initialized');
+        return;
+      }
+
+      // Reset all components
+      this.snakeGame.reset();
+      
+      if (this.config.enableAI && this.aiAssistant) {
+        this.aiAssistant.reset();
+      }
+      this.renderer.hideGameOver();
+      this.inputHandler.enable();
+      
+      // Reset difficulty check timer
+      this.lastDifficultyCheck = 0;
+      
+      // Apply current configuration
+      this.gameLoop.setFrameRate(this.config.frameRate);
+      
+      // IMPORTANT: Set the game to active state BEFORE starting the game loop
+      // This ensures that when the first render cycle happens, the game is already active
+      this.snakeGame.startGame();
+      
+      // Now start the game loop - it will render the active game immediately
+      this.startGame();
+    } catch (error) {
+      console.error('Failed to restart and play game:', error);
       this.handleGameError(error);
     }
   }
