@@ -23,6 +23,7 @@ export interface GameState {
   score: number;
   isGameOver: boolean;
   isPaused: boolean;
+  waitingForStart: boolean;
 }
 
 export interface GameConfig {

@@ -49,7 +49,8 @@ export class SnakeGame {
         food,
         score: 0,
         isGameOver: false,
-        isPaused: false
+        isPaused: false,
+        waitingForStart: true
       };
     } catch (error) {
       console.error('Error initializing game state:', error);
@@ -112,7 +113,7 @@ export class SnakeGame {
 
   public update(): void {
     try {
-      if (this.gameState.isGameOver || this.gameState.isPaused) {
+      if (this.gameState.isGameOver || this.gameState.isPaused || this.gameState.waitingForStart) {
         return;
       }
 
@@ -252,6 +253,11 @@ export class SnakeGame {
         return;
       }
 
+      // Don't allow direction changes when waiting for start
+      if (this.gameState.waitingForStart) {
+        return;
+      }
+
       // Prevent immediate reversal
       const currentDirection = this.gameState.snake.direction;
       
@@ -270,6 +276,16 @@ export class SnakeGame {
     }
   }
 
+  public startGame(): void {
+    try {
+      if (this.gameState.waitingForStart) {
+        this.gameState.waitingForStart = false;
+      }
+    } catch (error) {
+      console.error('Error starting game:', error);
+    }
+  }
+
   public reset(): void {
     try {
       this.gameState = this.initializeGameState();
@@ -285,7 +301,8 @@ export class SnakeGame {
         food: { x: 5, y: 5 },
         score: 0,
         isGameOver: false,
-        isPaused: false
+        isPaused: false,
+        waitingForStart: true
       };
     }
   }
@@ -302,7 +319,8 @@ export class SnakeGame {
         food: { ...this.gameState.food },
         score: this.gameState.score,
         isGameOver: this.gameState.isGameOver,
-        isPaused: this.gameState.isPaused
+        isPaused: this.gameState.isPaused,
+        waitingForStart: this.gameState.waitingForStart
       };
     } catch (error) {
       console.error('Error getting game state:', error);
@@ -316,7 +334,8 @@ export class SnakeGame {
         food: { x: 5, y: 5 },
         score: 0,
         isGameOver: true,
-        isPaused: false
+        isPaused: false,
+        waitingForStart: true
       };
     }
   }
@@ -336,6 +355,15 @@ export class SnakeGame {
     } catch (error) {
       console.error('Error getting score:', error);
       return 0;
+    }
+  }
+
+  public isWaitingForStart(): boolean {
+    try {
+      return Boolean(this.gameState.waitingForStart);
+    } catch (error) {
+      console.error('Error checking waiting for start state:', error);
+      return true; // Safe default
     }
   }
 }

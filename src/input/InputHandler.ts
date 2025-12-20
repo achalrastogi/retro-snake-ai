@@ -2,6 +2,8 @@ import { Direction } from '../types/index.js';
 
 export class InputHandler {
   private directionChangeCallback: ((direction: Direction) => void) | null = null;
+  private startGameCallback: (() => void) | null = null;
+  private restartGameCallback: (() => void) | null = null;
   private isEnabled = true;
   private pendingDirection: Direction | null = null;
   private processingScheduled = false;
@@ -40,12 +42,43 @@ export class InputHandler {
   }
 
   private handleKeyPress(event: KeyboardEvent): void {
-    if (!this.isInitialized || !this.isEnabled || !this.directionChangeCallback) {
+    if (!this.isInitialized || !this.isEnabled) {
       return;
     }
 
     try {
       if (!event || typeof event.key !== 'string') {
+        return;
+      }
+
+      // Handle spacebar for starting the game
+      if (event.key === ' ' || event.key === 'Space') {
+        if (this.startGameCallback) {
+          try {
+            event.preventDefault();
+            this.startGameCallback();
+          } catch (error) {
+            console.error('Error in start game callback:', error);
+          }
+        }
+        return;
+      }
+
+      // Handle Enter key for restarting the game
+      if (event.key === 'Enter') {
+        if (this.restartGameCallback) {
+          try {
+            event.preventDefault();
+            this.restartGameCallback();
+          } catch (error) {
+            console.error('Error in restart game callback:', error);
+          }
+        }
+        return;
+      }
+
+      // Handle arrow keys for direction changes
+      if (!this.directionChangeCallback) {
         return;
       }
 
@@ -112,6 +145,22 @@ export class InputHandler {
       return;
     }
     this.directionChangeCallback = callback;
+  }
+
+  public onStartGame(callback: () => void): void {
+    if (typeof callback !== 'function') {
+      console.error('Invalid callback provided to onStartGame');
+      return;
+    }
+    this.startGameCallback = callback;
+  }
+
+  public onRestartGame(callback: () => void): void {
+    if (typeof callback !== 'function') {
+      console.error('Invalid callback provided to onRestartGame');
+      return;
+    }
+    this.restartGameCallback = callback;
   }
 
   private processPendingInput(): void {
@@ -189,6 +238,8 @@ export class InputHandler {
       }
       this.clearPendingInput();
       this.directionChangeCallback = null;
+      this.startGameCallback = null;
+      this.restartGameCallback = null;
       this.isInitialized = false;
     } catch (error) {
       console.error('Error destroying input handler:', error);

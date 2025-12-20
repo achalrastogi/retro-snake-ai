@@ -52,12 +52,16 @@ export class Renderer {
     try {
       this.clear();
       
-      if (gameState.food) {
-        this.drawFood(gameState.food);
-      }
-      
-      if (gameState.snake && gameState.snake.segments && gameState.snake.segments.length > 0) {
-        this.drawSnake(gameState.snake);
+      if (gameState.waitingForStart) {
+        this.drawStartScreen();
+      } else {
+        if (gameState.food) {
+          this.drawFood(gameState.food);
+        }
+        
+        if (gameState.snake && gameState.snake.segments && gameState.snake.segments.length > 0) {
+          this.drawSnake(gameState.snake);
+        }
       }
     } catch (error) {
       console.error('Render operation failed:', error);
@@ -83,6 +87,57 @@ export class Renderer {
       console.error('Failed to clear canvas:', error);
       this.isContextValid = false;
       throw error;
+    }
+  }
+
+  private drawStartScreen(): void {
+    if (!this.isContextValid) {
+      console.warn('Cannot draw start screen: invalid context');
+      return;
+    }
+
+    try {
+      // Set up text properties for retro styling
+      this.ctx.fillStyle = '#00ff00';
+      this.ctx.textAlign = 'center';
+      this.ctx.textBaseline = 'middle';
+      
+      // Calculate font size based on canvas size
+      const fontSize = Math.max(16, Math.min(this.canvas.width / 20, this.canvas.height / 20));
+      this.ctx.font = `${fontSize}px 'Courier Prime', monospace`;
+      
+      // Calculate center position
+      const centerX = this.canvas.width / 2;
+      const centerY = this.canvas.height / 2;
+      
+      // Draw the start message
+      const message = 'PRESS SPACE BAR TO START THE GAME';
+      this.ctx.fillText(message, centerX, centerY);
+      
+      // Add a subtle glow effect
+      this.ctx.shadowColor = '#00ff00';
+      this.ctx.shadowBlur = 10;
+      this.ctx.fillText(message, centerX, centerY);
+      
+      // Reset shadow
+      this.ctx.shadowBlur = 0;
+      
+      // Draw a border around the message for extra retro effect
+      const textMetrics = this.ctx.measureText(message);
+      const textWidth = textMetrics.width;
+      const textHeight = fontSize;
+      
+      this.ctx.strokeStyle = '#00ff00';
+      this.ctx.lineWidth = 2;
+      this.ctx.strokeRect(
+        centerX - textWidth / 2 - 20,
+        centerY - textHeight / 2 - 10,
+        textWidth + 40,
+        textHeight + 20
+      );
+      
+    } catch (error) {
+      console.error('Failed to draw start screen:', error);
     }
   }
 

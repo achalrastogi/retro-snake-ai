@@ -16,6 +16,7 @@ class GameController {
   private retroUI!: RetroUI;
   private aiAssistant!: AIAssistant;
   private configManager!: ConfigManager;
+  // @ts-ignore - ConfigUI is used for side effects in constructor
   private configUI!: ConfigUI;
   private config: GameConfig;
   private lastDifficultyCheck: number = 0;
@@ -329,11 +330,31 @@ class GameController {
       // Set up input handler callback with error handling
       this.inputHandler.onDirectionChange((direction) => {
         try {
-          if (this.snakeGame && !this.snakeGame.isGameOver()) {
+          if (this.snakeGame && !this.snakeGame.isGameOver() && !this.snakeGame.isWaitingForStart()) {
             this.snakeGame.changeDirection(direction);
           }
         } catch (error) {
           console.error('Error processing direction change:', error);
+        }
+      });
+
+      // Set up start game callback
+      this.inputHandler.onStartGame(() => {
+        try {
+          if (this.snakeGame && this.snakeGame.isWaitingForStart()) {
+            this.snakeGame.startGame();
+          }
+        } catch (error) {
+          console.error('Error starting game:', error);
+        }
+      });
+
+      // Set up restart game callback
+      this.inputHandler.onRestartGame(() => {
+        try {
+          this.restart();
+        } catch (error) {
+          console.error('Error restarting game:', error);
         }
       });
 
@@ -421,10 +442,7 @@ class GameController {
       this.gameLoop.stop();
     }
     
-    // Disable input to prevent further issues
-    if (this.inputHandler) {
-      this.inputHandler.disable();
-    }
+    // Don't disable input handler - keep it enabled for restart functionality
     
     // Show error to user
     this.createErrorDisplay(
@@ -588,7 +606,7 @@ class GameController {
   private handleGameOver(): void {
     try {
       this.gameLoop.stop();
-      this.inputHandler.disable();
+      // Don't disable input handler - keep it enabled for restart functionality
       
       const finalScore = this.snakeGame.getScore();
       this.renderer.drawGameOver(finalScore);
